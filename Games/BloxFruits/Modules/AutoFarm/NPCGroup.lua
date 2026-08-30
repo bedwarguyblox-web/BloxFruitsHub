@@ -42,13 +42,6 @@ local function getLocalRoot()
     return char and (char:FindFirstChild("HumanoidRootPart") or char:FindFirstChildWhichIsA("BasePart"))
 end
 
-local function isPlayerChar(model)
-    for _, p in ipairs(Players:GetPlayers()) do
-        if p.Character == model then return true end
-    end
-    return false
-end
-
 local function spreadOffset(index, total, radius)
     -- Distribute NPCs in a circle around the player
     if total <= 1 then return Vector3.new(0, 0, 0) end
@@ -56,25 +49,37 @@ local function spreadOffset(index, total, radius)
     return Vector3.new(math.cos(angle) * radius, 0, math.sin(angle) * radius)
 end
 
--- Rebuild the cached NPC list
-local function refreshNPCCache(playerPos, gatherRadius)
+-- Rebuild the cached NPC list and precalculate their spread offsets
+local function refreshNPCCache(playerPos, gatherRadius, spreadRadius)
     local list = {}
-    for _, obj in ipairs(Workspace:GetDescendants()) do
-        if obj:IsA("Model") and not isPlayerChar(obj) then
+    
+    local enemiesFolder = Workspace:FindFirstChild("Enemies")
+    local container = enemiesFolder and enemiesFolder:GetChildren() or Workspace:GetDescendants()
+    
+    for _, obj in ipairs(container) do
+        -- O(1) C-side lookup for player characters
+        if obj:IsA("Model") and not Players:GetPlayerFromCharacter(obj) then
             local h    = obj:FindFirstChildOfClass("Humanoid")
             local root = obj:FindFirstChild("HumanoidRootPart")
             if h and h.Health > 0 and root then
-                if gatherRadius == 0 then
+                if gatherRadius == 0 or (root.Position - playerPos).Magnitude <= gatherRadius then
                     list[#list + 1] = root
-                else
-                    if (root.Position - playerPos).Magnitude <= gatherRadius then
-                        list[#list + 1] = root
-                    end
                 end
             end
         end
     end
-    return list
+    
+    -- Precalculate offset vectors to eliminate trig math in the hot loop
+    local cache = {}
+    local total = #list
+    for i, root in ipairs(list) do
+        cache[#cache + 1] = {
+            root = root,
+            offset = spreadOffset(i, total, spreadRadius)
+        }
+    end
+    
+    return cache
 end
 
 -- ── Public API ────────────────────────────────────────────────────────────────
@@ -113,7 +118,7 @@ function NPCGroup.Start()
         _refreshTimer = _refreshTimer + dt
         if _refreshTimer >= _settings.refreshInterval then
             _refreshTimer  = 0
-            _cachedNPCs    = refreshNPCCache(playerPos, _settings.gatherRadius)
+            _cachedNPCs    = refreshNPCCache(playerPos, _settings.gatherRadius, _settings.spreadRadius)
         end
 
         -- Pull NPCs on pull interval
@@ -121,11 +126,10 @@ function NPCGroup.Start()
         if _pullTimer < _settings.pullInterval then return end
         _pullTimer = 0
 
-        local total = #_cachedNPCs
-        for i, npcRoot in ipairs(_cachedNPCs) do
+        for _, npcData in ipairs(_cachedNPCs) do
+            local npcRoot = npcData.root
             if npcRoot and npcRoot.Parent then
-                local offset = spreadOffset(i, total, _settings.spreadRadius)
-                npcRoot.CFrame = CFrame.new(playerPos + offset)
+                npcRoot.CFrame = CFrame.new(playerPos + npcData.offset)
             end
         end
     end)

@@ -46,55 +46,50 @@ local function isAlive(char)
     return h and h.Health > 0
 end
 
--- Returns a list of candidate models within range
-local function getCandidates(rootPos, range, targetType)
-    local candidates = {}
-    local rangeSq = range * range
+-- Returns the root part of the nearest valid target within range
+local function getNearestTarget(rootPos, range, targetType)
+    local nearest = nil
+    local nearestDistSq = range * range
+
+    -- Helper to check and update nearest
+    local function checkTarget(obj, isPlayer)
+        if obj == Players.LocalPlayer.Character then return end
+        local h = obj:FindFirstChildOfClass("Humanoid")
+        local root = getRootPart(obj)
+        if h and h.Health > 0 and root then
+            local distSq = (root.Position - rootPos).Magnitude ^ 2
+            if distSq <= nearestDistSq then
+                -- For NPCs, ensure it's not a player character
+                if not isPlayer and Players:GetPlayerFromCharacter(obj) then return end
+                nearestDistSq = distSq
+                nearest = root
+            end
+        end
+    end
 
     -- NPCs from workspace
     if targetType == "NPCs" or targetType == "Both" then
-        for _, obj in ipairs(Workspace:GetDescendants()) do
-            if obj:IsA("Model") and obj ~= Players.LocalPlayer.Character then
-                local h = obj:FindFirstChildOfClass("Humanoid")
-                local root = getRootPart(obj)
-                if h and h.Health > 0 and root then
-                    local distSq = (root.Position - rootPos).Magnitude ^ 2
-                    if distSq <= rangeSq then
-                        -- Make sure it's not a player character
-                        local isPlayer = false
-                        for _, p in ipairs(Players:GetPlayers()) do
-                            if p.Character == obj then
-                                isPlayer = true
-                                break
-                            end
-                        end
-                        if not isPlayer then
-                            candidates[#candidates + 1] = root
-                        end
-                    end
-                end
+        -- Use optimized folder if present, fallback to Workspace descendants
+        local enemiesFolder = Workspace:FindFirstChild("Enemies")
+        local container = enemiesFolder and enemiesFolder:GetChildren() or Workspace:GetDescendants()
+        
+        for _, obj in ipairs(container) do
+            if obj:IsA("Model") then
+                checkTarget(obj, false)
             end
         end
     end
 
     -- Player characters
     if targetType == "Players" or targetType == "Both" then
-        local lp = Players.LocalPlayer
         for _, p in ipairs(Players:GetPlayers()) do
-            if p ~= lp and p.Character then
-                local root = getRootPart(p.Character)
-                local h    = p.Character:FindFirstChildOfClass("Humanoid")
-                if root and h and h.Health > 0 then
-                    local distSq = (root.Position - rootPos).Magnitude ^ 2
-                    if distSq <= rangeSq then
-                        candidates[#candidates + 1] = root
-                    end
-                end
+            if p.Character then
+                checkTarget(p.Character, true)
             end
         end
     end
 
-    return candidates
+    return nearest
 end
 
 -- Simulates a fast M1 click toward a target
@@ -164,19 +159,7 @@ function AttackController.Start()
         local hrp = getRootPart(char)
         if not hrp then return end
 
-        local candidates = getCandidates(hrp.Position, _settings.range, _settings.targetType)
-        if #candidates == 0 then return end
-
-        -- Attack nearest
-        local nearest, nearestDist = nil, math.huge
-        for _, root in ipairs(candidates) do
-            local d = (root.Position - hrp.Position).Magnitude
-            if d < nearestDist then
-                nearestDist = d
-                nearest     = root
-            end
-        end
-
+        local nearest = getNearestTarget(hrp.Position, _settings.range, _settings.targetType)
         if nearest then
             fireAttack(nearest)
         end
