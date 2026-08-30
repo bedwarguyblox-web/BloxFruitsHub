@@ -1,6 +1,8 @@
 --[[
-    Modules/Misc.lua
+    Features/Misc.lua
     Misc module for Quality-of-Life options, optimization toggles, and UI integration.
+    
+    Bug fix: Now applies saved FPSBooster/RemoveFog state on Init (not just on future changes).
 --]]
 
 local Lighting = game:GetService("Lighting")
@@ -11,9 +13,13 @@ local Misc = {}
 Misc.__index = Misc
 
 local originalFogEnd = Lighting.FogEnd
+local _initialized = false
 
 function Misc.Init()
-    -- Connect setting change listeners
+    if _initialized then return end
+    _initialized = true
+
+    -- Connect setting change listeners for future changes
     Config.OnSettingChanged.Event:Connect(function(key, value)
         if key == "FPSBooster" then
             FPSBooster.Toggle(value)
@@ -21,6 +27,17 @@ function Misc.Init()
             Misc.ToggleRemoveFog(value)
         end
     end)
+
+    -- Apply any saved state that was loaded before this Init ran
+    -- This fixes the bug where FPS Booster was ON in saved settings
+    -- but never got applied because the listener wasn't connected yet.
+    if Config.Settings.FPSBooster then
+        FPSBooster.Toggle(true)
+    end
+
+    if Config.Settings.RemoveFog then
+        Misc.ToggleRemoveFog(true)
+    end
 end
 
 function Misc.ToggleRemoveFog(state)

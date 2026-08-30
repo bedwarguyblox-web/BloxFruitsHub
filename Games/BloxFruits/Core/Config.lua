@@ -23,20 +23,26 @@ local Config = {
 
     -- Feature Settings
     Settings = {
+        -- Performance
         FPSBooster = false,
-        LowTextureMode = false,
         RemoveFog = false,
-        TeleportSpeed = 350,
 
-        -- Auto Farm defaults
-        AutoFarmEnabled   = false,
-        NPCGroupEnabled   = false,
-        FastAttackEnabled = false,
-        AttackSpeed       = 0.12,  -- seconds between attacks (lower = faster)
-        AttackRange       = 15,    -- studs
-        TargetType        = "NPCs",-- "NPCs" | "Players" | "Both"
-        GatherRadius      = 0,     -- 0 = pull ALL, >0 = pull within N studs
-        SpreadRadius      = 3,     -- studs spread around player when grouped
+        -- Auto Farm (level-based)
+        AutoFarmLevel = false, -- master toggle for level-based auto farming
+
+        -- Combat Customization (settings, not farm modes)
+        FastAttack     = false,
+        AttackSpeed    = 0.12,  -- seconds between attacks (lower = faster)
+        AttackRange    = 15,    -- studs
+        TargetType     = "NPCs",-- "NPCs" | "Players" | "Both"
+
+        -- NPC Grouping Customization (settings, not farm modes)
+        NPCGroup       = false,
+        GatherRadius   = 0,     -- 0 = pull ALL, >0 = pull within N studs
+        SpreadRadius   = 3,     -- studs spread around player when grouped
+
+        -- Teleportation
+        TeleportSpeed  = 350,
     },
 
     -- Event Signal for Config updates

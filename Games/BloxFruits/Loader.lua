@@ -2,20 +2,35 @@
     Loader.lua
     Universal loader for Blox Fruits Script Hub.
     Handles repository fetching / local requiring and bootstrapping.
-    Uses _G guard to prevent duplicate UI instances on re-execution.
+    
+    Fixes:
+      - Stronger _G guard with unique key + cleanup
+      - Handles Main returning a function OR a table with Init
+      - Better error reporting
 --]]
 
--- Prevent double-loading: destroy previous instance if re-executed
+-- ── Prevent double-loading ────────────────────────────────────────────────────
+-- Destroy previous instance completely if re-executed
 if _G.BloxFruitsHubLoaded then
-    -- Clean up old WindUI window if it exists
+    -- Stop any running auto farm
+    if _G.BloxFruitsAutoFarmCore then
+        pcall(function() _G.BloxFruitsAutoFarmCore.Stop() end)
+    end
+
+    -- Clean up old UI
     local CoreGui = game:GetService("CoreGui")
     for _, gui in ipairs(CoreGui:GetChildren()) do
         if gui.Name == "WindUI" or gui.Name == "BloxFruitsHub" then
-            gui:Destroy()
+            pcall(function() gui:Destroy() end)
         end
     end
-    -- Clear the old module cache so fresh code loads
+
+    -- Clear module cache and UI active flag
     _G.BloxFruitsHubCache = nil
+    _G.BloxFruitsHubUIActive = nil
+
+    -- Brief delay to let cleanup finish
+    task.wait(0.5)
 end
 _G.BloxFruitsHubLoaded = true
 
@@ -101,8 +116,21 @@ local function loadModule(path)
     end
 end
 
--- Bootstrap Main script
+-- ── Bootstrap ─────────────────────────────────────────────────────────────────
 local mainModule = loadModule("Core/Main")
+
 if type(mainModule) == "function" then
-    mainModule()
+    -- Main.lua returns an Init function
+    local ok, err = pcall(mainModule)
+    if not ok then
+        warn("[ScriptHub Loader] Init failed: " .. tostring(err))
+    end
+elseif type(mainModule) == "table" and type(mainModule.Init) == "function" then
+    -- Main.lua returns a table with an Init method
+    local ok, err = pcall(mainModule.Init)
+    if not ok then
+        warn("[ScriptHub Loader] Init failed: " .. tostring(err))
+    end
+else
+    warn("[ScriptHub Loader] Main module returned unexpected type: " .. type(mainModule))
 end
