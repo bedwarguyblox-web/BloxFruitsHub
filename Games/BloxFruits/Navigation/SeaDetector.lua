@@ -13,58 +13,44 @@ local SEA_PLACE_IDS = {
 }
 
 function SeaDetector.getSea()
-    local detectedSea = 1
-
     local placeId = game.PlaceId
+    local map = workspace:FindFirstChild("Map") or workspace:FindFirstChild("World")
+    
+    -- 1. Prioritize live workspace landmarks (works across all place loading states)
+    if map then
+        if map:FindFirstChild("Turtle") or map:FindFirstChild("Castle On The Sea") or map:FindFirstChild("Mansion") or workspace:FindFirstChild("ThirdSea") then
+            return 3
+        elseif map:FindFirstChild("Cafe") or map:FindFirstChild("Kingdom of Rose") or map:FindFirstChild("Green Zone") or workspace:FindFirstChild("SecondSea") then
+            return 2
+        elseif map:FindFirstChild("Jungle") or map:FindFirstChild("Pirate Starter") or workspace:FindFirstChild("FirstSea") then
+            return 1
+        end
+    end
 
-    -- Official Blox Fruits PlaceIds (as of 2024)
-    -- Sea 1 (First Sea): 2753915549
-    -- Sea 2 (Second Sea): 4442272183
-    -- Sea 3 (Third Sea): 7449423635
+    if workspace:FindFirstChild("ThirdSea") then return 3 end
+    if workspace:FindFirstChild("SecondSea") then return 2 end
 
-    if placeId == 2753915549 then
-        detectedSea = 1
-    elseif placeId == 4442272183 then
-        detectedSea = 2
+    -- 2. Fallback to Place IDs if workspace is not fully loaded
+    if placeId == 4442272183 then
+        return 2
     elseif placeId == 7449423635 then
-        detectedSea = 3
-    else
-        -- Fallback: Check for landmarks in Workspace if in an unknown PlaceId
-        local map = workspace:FindFirstChild("Map") or workspace:FindFirstChild("World")
-        if map then
-            if map:FindFirstChild("Turtle") or map:FindFirstChild("Castle On The Sea") or map:FindFirstChild("Mansion") or workspace:FindFirstChild("ThirdSea") then
-                detectedSea = 3
-            elseif map:FindFirstChild("Cafe") or map:FindFirstChild("Kingdom of Rose") or map:FindFirstChild("Green Zone") or workspace:FindFirstChild("SecondSea") then
-                detectedSea = 2
-            else
-                detectedSea = 1
-            end
-        else
-            if workspace:FindFirstChild("ThirdSea") then
-                detectedSea = 3
-            elseif workspace:FindFirstChild("SecondSea") then
-                detectedSea = 2
-            else
-                local player = game:GetService("Players").LocalPlayer
-                local char = player and player.Character
-                local hrp = char and char:FindFirstChild("HumanoidRootPart")
-                if hrp then
-                    local pos = hrp.Position
-                    if pos.X < -8000 then
-                        detectedSea = 3
-                    elseif pos.X < -200 or pos.Z > 5000 then
-                        detectedSea = 2
-                    else
-                        detectedSea = 1
-                    end
-                else
-                    detectedSea = 1
-                end
+        return 3
+    elseif placeId == 2753915549 then
+        -- 3. Last resort fallback based on map coordinates (only if in main game ID)
+        local player = game:GetService("Players").LocalPlayer
+        local char = player and player.Character
+        local hrp = char and char:FindFirstChild("HumanoidRootPart")
+        if hrp then
+            local pos = hrp.Position
+            if pos.X < -8000 then
+                return 3
+            elseif pos.X < -200 or pos.Z > 5000 then
+                return 2
             end
         end
     end
 
-    return detectedSea
+    return 1
 end
 
 return SeaDetector

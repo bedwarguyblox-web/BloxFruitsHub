@@ -24,6 +24,9 @@ local function detectDevice()
 end
 
 local function Init()
+    if _G.BloxFruitsHubLoaded then return end
+    _G.BloxFruitsHubLoaded = true
+
     -- 1. Initialize SaveManager first to load settings
     Config.InitSaveManager()
 

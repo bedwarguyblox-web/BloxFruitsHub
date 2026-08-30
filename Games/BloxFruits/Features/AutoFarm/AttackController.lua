@@ -51,10 +51,10 @@ local function getEnemiesContainer()
     return Workspace:FindFirstChild("Enemies") or Workspace:FindFirstChild("NPCs") or Workspace:FindFirstChild("Characters")
 end
 
--- Returns the root part of the nearest valid target within range
-local function getNearestTarget(rootPos, range, targetType)
+-- Returns the root part of the nearest valid target
+local function getNearestTarget(rootPos, targetType)
     local nearest = nil
-    local nearestDistSq = range * range
+    local nearestDistSq = math.huge
 
     -- Helper to check and update nearest
     local function checkTarget(obj, isPlayer)
@@ -99,15 +99,15 @@ end
 -- Simulates a fast M1 click toward a target
 -- Uses FireServer on the game's tool or falls back to simulating input
 local function fireAttack(targetRoot)
-    -- Try to use the equipped tool's RemoteEvent approach first
     local lp = Players.LocalPlayer
     local char = lp and lp.Character
     if not char then return end
 
-    -- Extend hitbox via CFrame magnitude trick: look at target
+    -- Teleport above target and face them
     local hrp = getRootPart(char)
     if hrp and targetRoot then
-        -- Face the target so melee connects
+        -- Position slightly above and behind/front to avoid direct hitbox clashes, then face target
+        hrp.CFrame = targetRoot.CFrame * CFrame.new(0, 7, 0)
         hrp.CFrame = CFrame.lookAt(hrp.Position, targetRoot.Position)
     end
 
@@ -163,7 +163,7 @@ function AttackController.Start()
         local hrp = getRootPart(char)
         if not hrp then return end
 
-        local nearest = getNearestTarget(hrp.Position, _settings.range, _settings.targetType)
+        local nearest = getNearestTarget(hrp.Position, _settings.targetType)
         if nearest then
             fireAttack(nearest)
         end
