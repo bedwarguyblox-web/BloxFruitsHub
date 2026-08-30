@@ -46,6 +46,11 @@ local function isAlive(char)
     return h and h.Health > 0
 end
 
+-- Dynamic resolver for the enemies container
+local function getEnemiesContainer()
+    return Workspace:FindFirstChild("Enemies") or Workspace:FindFirstChild("NPCs") or Workspace:FindFirstChild("Characters")
+end
+
 -- Returns the root part of the nearest valid target within range
 local function getNearestTarget(rootPos, range, targetType)
     local nearest = nil
@@ -69,13 +74,12 @@ local function getNearestTarget(rootPos, range, targetType)
 
     -- NPCs from workspace
     if targetType == "NPCs" or targetType == "Both" then
-        -- Use optimized folder if present, fallback to Workspace descendants
-        local enemiesFolder = Workspace:FindFirstChild("Enemies")
-        local container = enemiesFolder and enemiesFolder:GetChildren() or Workspace:GetDescendants()
-        
-        for _, obj in ipairs(container) do
-            if obj:IsA("Model") then
-                checkTarget(obj, false)
+        local container = getEnemiesContainer()
+        if container then
+            for _, obj in ipairs(container:GetChildren()) do
+                if obj:IsA("Model") then
+                    checkTarget(obj, false)
+                end
             end
         end
     end

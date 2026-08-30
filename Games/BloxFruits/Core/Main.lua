@@ -24,23 +24,21 @@ local function detectDevice()
 end
 
 local function Init()
-    -- 1. Detect Sea & Device
+    -- 1. Initialize SaveManager first to load settings
+    Config.InitSaveManager()
+
+    -- 2. Detect Sea & Device
     Config.CurrentSea = SeaDetector.getSea()
     Config.Device = detectDevice()
 
     print(string.format("[ScriptHub] Initialized for %s in Sea %d", Config.Device, Config.CurrentSea))
 
-    -- 2. Init Modules
+    -- 3. Init Modules
     Misc.Init()
 
-    -- 3. Load device-specific UI layout
-    if Config.Device == "Mobile" then
-        local MobileUI = Optimization.lazyRequire(script.Parent.Parent.UI.Mobile)
-        MobileUI.Init()
-    else
-        local PCUI = Optimization.lazyRequire(script.Parent.Parent.UI.PC)
-        PCUI.Init()
-    end
+    -- 4. Load Unified UI layout
+    local Hub = Optimization.lazyRequire(script.Parent.Parent.UI.Hub)
+    Hub.Init()
 end
 
 -- Defer execution to prevent main thread blocking

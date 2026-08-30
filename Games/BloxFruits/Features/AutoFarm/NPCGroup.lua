@@ -49,14 +49,19 @@ local function spreadOffset(index, total, radius)
     return Vector3.new(math.cos(angle) * radius, 0, math.sin(angle) * radius)
 end
 
+-- Dynamic resolver for the enemies container
+local function getEnemiesContainer()
+    return Workspace:FindFirstChild("Enemies") or Workspace:FindFirstChild("NPCs") or Workspace:FindFirstChild("Characters")
+end
+
 -- Rebuild the cached NPC list and precalculate their spread offsets
 local function refreshNPCCache(playerPos, gatherRadius, spreadRadius)
     local list = {}
     
-    local enemiesFolder = Workspace:FindFirstChild("Enemies")
-    local container = enemiesFolder and enemiesFolder:GetChildren() or Workspace:GetDescendants()
+    local container = getEnemiesContainer()
+    local children = container and container:GetChildren() or {}
     
-    for _, obj in ipairs(container) do
+    for _, obj in ipairs(children) do
         -- O(1) C-side lookup for player characters
         if obj:IsA("Model") and not Players:GetPlayerFromCharacter(obj) then
             local h    = obj:FindFirstChildOfClass("Humanoid")

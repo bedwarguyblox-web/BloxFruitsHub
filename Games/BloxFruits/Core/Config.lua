@@ -43,10 +43,25 @@ local Config = {
     OnSettingChanged = Instance.new("BindableEvent")
 }
 
+local SaveManager = require(script.Parent.SaveManager)
+
+function Config.InitSaveManager()
+    SaveManager.Init()
+    local saved = SaveManager.Load()
+    if saved then
+        for k, v in pairs(saved) do
+            if Config.Settings[k] ~= nil then
+                Config.Settings[k] = v
+            end
+        end
+    end
+end
+
 function Config.SetSetting(key, val)
     if Config.Settings[key] ~= val then
         Config.Settings[key] = val
         Config.OnSettingChanged:Fire(key, val)
+        SaveManager.Save(Config.Settings)
     end
 end
 
