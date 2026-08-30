@@ -2,11 +2,28 @@
     Loader.lua
     Universal loader for Blox Fruits Script Hub.
     Handles repository fetching / local requiring and bootstrapping.
+    Uses _G guard to prevent duplicate UI instances on re-execution.
 --]]
+
+-- Prevent double-loading: destroy previous instance if re-executed
+if _G.BloxFruitsHubLoaded then
+    -- Clean up old WindUI window if it exists
+    local CoreGui = game:GetService("CoreGui")
+    for _, gui in ipairs(CoreGui:GetChildren()) do
+        if gui.Name == "WindUI" or gui.Name == "BloxFruitsHub" then
+            gui:Destroy()
+        end
+    end
+    -- Clear the old module cache so fresh code loads
+    _G.BloxFruitsHubCache = nil
+end
+_G.BloxFruitsHubLoaded = true
 
 local BaseURL = "https://raw.githubusercontent.com/bedwarguyblox-web/BloxFruitsHub/main/Games/BloxFruits/"
 
-local Cache = {}
+-- Use a global cache so re-execution can clear it
+_G.BloxFruitsHubCache = {}
+local Cache = _G.BloxFruitsHubCache
 
 local function loadModule(path)
     if Cache[path] then return Cache[path] end
