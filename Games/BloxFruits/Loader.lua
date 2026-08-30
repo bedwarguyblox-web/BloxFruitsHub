@@ -6,10 +6,15 @@
 
 local BaseURL = "https://raw.githubusercontent.com/bedwarguyblox-web/BloxFruitsHub/main/Games/BloxFruits/"
 
+local Cache = {}
+
 local function loadModule(path)
+    if Cache[path] then return Cache[path] end
+
     -- If running in local studio / place environment with ModuleScripts
     if script and script.Parent and script.Parent:FindFirstChild(path) then
-        return require(script.Parent:FindFirstChild(path))
+        Cache[path] = require(script.Parent:FindFirstChild(path))
+        return Cache[path]
     end
     
     -- If running via HTTP loadstring in an executor environment
@@ -18,7 +23,37 @@ local function loadModule(path)
     if success and code then
         local fn, err = loadstring(code)
         if fn then
-            return fn()
+            -- Inject custom environment to fake script.Parent behavior
+            local env = setmetatable({}, { __index = getfenv(fn) })
+            
+            local function createPathObject(currentPath)
+                local obj = {}
+                setmetatable(obj, {
+                    __index = function(_, key)
+                        local newPath = currentPath == "" and key or (currentPath .. "/" .. key)
+                        return createPathObject(newPath)
+                    end,
+                    __tostring = function() return currentPath end
+                })
+                return obj
+            end
+            
+            env.script = {
+                Name = path:match("([^/]+)$") or path,
+                Parent = createPathObject("")
+            }
+            
+            env.require = function(target)
+                if type(target) == "table" and getmetatable(target) then
+                    return loadModule(tostring(target))
+                end
+                return require(target)
+            end
+            
+            setfenv(fn, env)
+            local result = fn()
+            Cache[path] = result
+            return result
         else
             warn("[ScriptHub Loader] Syntax error in " .. path .. ": " .. tostring(err))
         end
