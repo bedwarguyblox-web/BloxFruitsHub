@@ -23,33 +23,55 @@ local function loadModule(path)
     if success and code then
         local fn, err = loadstring(code)
         if fn then
-            -- Inject custom environment to fake script.Parent behavior
-            local env = setmetatable({}, { __index = getfenv(fn) })
-            
-            local function createPathObject(currentPath)
+            -- Build a path-aware virtual script object.
+            -- 'currentParts' is a table of path segments representing the current location.
+            local function createPathObject(currentParts)
                 local obj = {}
                 setmetatable(obj, {
                     __index = function(_, key)
-                        local newPath = currentPath == "" and key or (currentPath .. "/" .. key)
-                        return createPathObject(newPath)
+                        if key == "Parent" then
+                            -- Navigate one folder up by removing the last segment
+                            local newParts = {}
+                            for i = 1, #currentParts - 1 do newParts[i] = currentParts[i] end
+                            return createPathObject(newParts)
+                        else
+                            -- Navigate into a child folder/module
+                            local newParts = {}
+                            for i = 1, #currentParts do newParts[i] = currentParts[i] end
+                            newParts[#newParts + 1] = key
+                            return createPathObject(newParts)
+                        end
                     end,
-                    __tostring = function() return currentPath end
+                    __tostring = function()
+                        return table.concat(currentParts, "/")
+                    end
                 })
                 return obj
             end
-            
+
+            -- The module lives at 'path' e.g. "Core/Main"
+            -- Split path into segments so Parent traversal is accurate.
+            local pathParts = {}
+            for segment in (path .. "/"):gmatch("([^/]+)/") do
+                pathParts[#pathParts + 1] = segment
+            end
+
+            local env = setmetatable({}, { __index = getfenv(fn) })
+
             env.script = {
-                Name = path:match("([^/]+)$") or path,
-                Parent = createPathObject("")
+                Name = pathParts[#pathParts] or path,
+                -- script itself is the last segment; script.Parent is everything before it
+                Parent = createPathObject({ table.unpack(pathParts, 1, #pathParts - 1) })
             }
-            
+
             env.require = function(target)
                 if type(target) == "table" and getmetatable(target) then
-                    return loadModule(tostring(target))
+                    local resolvedPath = tostring(target)
+                    return loadModule(resolvedPath)
                 end
                 return require(target)
             end
-            
+
             setfenv(fn, env)
             local result = fn()
             Cache[path] = result
