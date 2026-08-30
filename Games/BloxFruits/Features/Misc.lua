@@ -4,8 +4,8 @@
 --]]
 
 local Lighting = game:GetService("Lighting")
-local Config = require(script.Parent.Parent.Config)
-local FPSBooster = require(script.Parent.FPSBooster)
+local Config = require(script.Parent.Parent.Core.Config)
+local FPSBooster = require(script.Parent.Parent.Performance.FPSBooster)
 
 local Misc = {}
 Misc.__index = Misc

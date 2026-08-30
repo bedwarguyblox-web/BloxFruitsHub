@@ -1,0 +1,49 @@
+{
+    "runtime": {
+        "version": "Luau"
+    },
+    "diagnostics": {
+        "globals": [
+            "game",
+            "workspace",
+            "script",
+            "shared",
+            "_G",
+            "Instance",
+            "Enum",
+            "Vector2",
+            "Vector3",
+            "UDim",
+            "UDim2",
+            "CFrame",
+            "Color3",
+            "ColorSequence",
+            "NumberRange",
+            "NumberSequence",
+            "Ray",
+            "RaycastParams",
+            "Rect",
+            "Region3",
+            "TweenInfo",
+            "task",
+            "require",
+            "tick",
+            "time",
+            "warn",
+            "error",
+            "print",
+            "math",
+            "os",
+            "string",
+            "table",
+            "coroutine",
+            "typeof"
+        ],
+        "disable": [
+            "lowercase-global"
+        ]
+    },
+    "workspace": {
+        "checkThirdParty": false
+    }
+}

@@ -63,7 +63,7 @@ local function loadModule(path)
 end
 
 -- Bootstrap Main script
-local mainModule = loadModule("Main")
+local mainModule = loadModule("Core/Main")
 if type(mainModule) == "function" then
     mainModule()
 end

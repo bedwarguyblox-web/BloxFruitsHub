@@ -8,9 +8,9 @@ local UserInputService = game:GetService("UserInputService")
 local GuiService = game:GetService("GuiService")
 
 local Config = require(script.Parent.Config)
-local SeaDetector = require(script.Parent.Utils.SeaDetector)
-local Optimization = require(script.Parent.Utils.Optimization)
-local Misc = require(script.Parent.Modules.Misc)
+local SeaDetector = require(script.Parent.Parent.Navigation.SeaDetector)
+local Optimization = require(script.Parent.Parent.Performance.Optimization)
+local Misc = require(script.Parent.Parent.Features.Misc)
 
 -- Detect device mode at runtime
 local function detectDevice()
@@ -35,10 +35,10 @@ local function Init()
 
     -- 3. Load device-specific UI layout
     if Config.Device == "Mobile" then
-        local MobileUI = Optimization.lazyRequire(script.Parent.UI.Mobile)
+        local MobileUI = Optimization.lazyRequire(script.Parent.Parent.UI.Mobile)
         MobileUI.Init()
     else
-        local PCUI = Optimization.lazyRequire(script.Parent.UI.PC)
+        local PCUI = Optimization.lazyRequire(script.Parent.Parent.UI.PC)
         PCUI.Init()
     end
 end
