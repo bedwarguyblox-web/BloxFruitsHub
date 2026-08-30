@@ -4,7 +4,7 @@
     Handles repository fetching / local requiring and bootstrapping.
 --]]
 
-local BaseURL = "https://raw.githubusercontent.com/YourUser/ScriptHub/main/Games/BloxFruits/"
+local BaseURL = "https://raw.githubusercontent.com/bedwarguyblox-web/BloxFruitsHub/main/Games/BloxFruits/"
 
 local function loadModule(path)
     -- If running in local studio / place environment with ModuleScripts
